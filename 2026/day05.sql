@@ -26,7 +26,7 @@ where button like '%->%';
 with recursive cte (result, presses) as (
 	select 0, 0
 	union distinct
-	select cast( replace( conv(result, 10, base), find, repl) as unsigned) * multiplicand div divisor + addend,
+	select replace( conv(result, 10, base), find, repl) * multiplicand div divisor + addend,
 	presses + 1
 	from cte join day05
 	where presses < 3
@@ -36,8 +36,8 @@ select sum(distinct result) as part1 from cte;
 with recursive cte (result) as (
 	select 0
 	union distinct
-	select cast( replace( conv(result, 10, base), find, repl) as unsigned) * multiplicand div divisor + addend
+	select replace( conv(result, 10, base), find, repl) * multiplicand div divisor + addend
 	from cte join day05
-	where cast( replace( conv(result, 10, base), find, repl) as unsigned) * multiplicand div divisor + addend < 10000
+	where replace( conv(result, 10, base), find, repl) * multiplicand div divisor + addend < 10000
 )
 select sum(result) as part2 from cte;

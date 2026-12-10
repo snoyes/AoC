@@ -44,14 +44,22 @@ def forceRepairs(grid):
                 if allowed != grid[(r, c)]:
                     changed = True
                     grid[(r, c)] = allowed
+                    if len(allowed) == 1:
+                        loop = followLoop(grid, r, c)
+                        if loop is not None and len(loop) < neededLength:
+                            return None
 
     return grid
 
 T = str.maketrans('F7-|LJ', '┌┐─│└┘')
 START=0
-def printGrid(grid, START=0):
+def printGrid(grid, START=0, partial=True):
+    m = range(0, len(data))
+    if partial:
+        m = range(START, min(START+50, len(data)))
+
     print(f"\033[1;1H", flush=True)
-    for r in range(START,min(START+50, len(data))):
+    for r in m:
         for c in range(len(data[0])):
             if len(grid[(r, c)]) == 1:
                 cell = next(iter(grid[(r, c)]))
@@ -62,9 +70,12 @@ def printGrid(grid, START=0):
         print(flush=True)
     print()
 
-def followLoop(grid, r, c, loop):
+def followLoop(grid, r, c, loop=None):
     if len(grid[(r, c)]) > 1 or '#' in grid[(r, c)]:
         return None
+
+    if loop is None:
+        loop = set()
 
     if (r, c) in loop:
         return loop
@@ -76,20 +87,6 @@ def followLoop(grid, r, c, loop):
     if grid[(r, c)] & hasLeft and (r, c-1) not in loop: return followLoop(grid, r, c - 1, loop)
     return loop
 
-def findLoops(grid):
-    loops = []
-    for (r, c), cell in grid.items():
-        if len(cell) > 1 or '#' in cell:
-            continue
-        if any((r, c) in s for s in loops):
-            continue
-        loop = followLoop(grid, r, c, set())
-        if loop is not None:
-            loops.append(loop)
-            if len([loop for loop in loops if isinstance(loop, set)]) > 1:
-                return loops
-
-    return [len(loop) for loop in loops if isinstance(loop, set)]
 
 COSTS = { '|': 2, '-': 3, 'F': 5, '7': 7, 'L': 11, 'J': 13, }
 def calcCost(grid):
@@ -102,44 +99,28 @@ def calcCost(grid):
 
 grid = forceRepairs(grid)
 #printGrid(grid)
-#print('part 1', calcCost(grid))
+part1 = calcCost(grid)
 
-def solve(grid, depth=0):
-    global START
-    check = forceRepairs(grid)
-    if check is None:
-        return None
-    printGrid(grid, START)
-    loops = findLoops(check)
-    if len(loops) > 1:
-        return None
-    if len(loops) == 1:
-        if loops[0] < neededLength:
-            return None
-        # solution found
-        return check
-    for (r, c), cell in check.items():
-        if len(cell) == 1 or '#' in cell:
-            continue
-        START = max(r - 10, 0)
-        for option in cell:
-            if option in hasLeft and not (check[(r, c-1)] & hasRight): continue
-            if option not in hasLeft and not (check[(r, c-1)] - hasRight): continue
-            if option in hasRight and not (check[(r, c + 1)] & hasLeft): continue
-            if option not in hasRight and not (check[(r, c + 1)] - hasLeft): continue
-            if option in hasUp and not (check[(r-1, c)] & hasDown): continue
-            if option not in hasUp and not (check[(r-1, c)] - hasDown): continue
-            if option in hasDown and not (check[(r+1, c)] & hasUp): continue
-            if option not in hasDown and not (check[(r+1, c)] - hasUp): continue
-            #print('trying it')
-            check[(r, c)] = set(option)
-            n = solve(check, depth + 1)
-            if n is not None:
-                return n
+def forceCheck(grid):
+    for r in range(len(data)):
+        START = min(max(r - 10, 0), len(data) - 50)
+        for c in range(len(data)):
+            cell = grid[(r, c)]
+            if len(cell) > 1:
+                illegal = set()
+                for option in cell:
+                    grid[r, c] = option
+                    printGrid(grid, START)
+                    result = forceRepairs(grid)
+                    if result is None:
+                        illegal.add(option)
+                grid[r, c] = cell - illegal
+                if illegal:
+                    grid = forceRepairs(grid)
+    return grid
 
-        check[(r, c)] = cell
-        return None
-
-grid = solve(grid)
-printGrid(grid)
+while any(len(cell) > 1 for cell in grid.values()):
+    grid = forceCheck(grid)
+printGrid(grid, START, False)
+print('part 1', part1)
 print('part 2', calcCost(grid))

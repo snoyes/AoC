@@ -1,6 +1,5 @@
 import sys
 sys.setrecursionlimit(100000)
-from copy import deepcopy
 with open(0) as f:
     data = f.read().split()
 

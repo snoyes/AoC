@@ -1,3 +1,4 @@
+PRINT_LINES=50
 import sys
 sys.setrecursionlimit(100000)
 with open(0) as f:
@@ -55,7 +56,7 @@ START=0
 def printGrid(grid, START=0, partial=True):
     m = range(0, len(data))
     if partial:
-        m = range(START, min(START+50, len(data)))
+        m = range(START, min(START+PRINT_LINES, len(data)))
 
     print(f"\033[1;1H", flush=True)
     for r in m:
@@ -96,13 +97,10 @@ def calcCost(grid):
         total += (1 + r + c * 1000) * COSTS[next(iter(x))]
     return total
 
-grid = forceRepairs(grid)
-#printGrid(grid)
-part1 = calcCost(grid)
 
 def forceCheck(grid):
     for r in range(len(data)):
-        START = min(max(r - 10, 0), len(data) - 50)
+        START = max(min(r - 10, len(data) - PRINT_LINES), 0)
         for c in range(len(data)):
             cell = grid[(r, c)]
             if len(cell) > 1:
@@ -117,6 +115,10 @@ def forceCheck(grid):
                 if illegal:
                     grid = forceRepairs(grid)
     return grid
+
+printGrid(grid)
+grid = forceRepairs(grid)
+part1 = calcCost(grid)
 
 while any(len(cell) > 1 for cell in grid.values()):
     grid = forceCheck(grid)
